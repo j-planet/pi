@@ -88,11 +88,10 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-
 }
 .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .toc a {
-  display: grid; grid-template-columns: 2.6em minmax(0, 1fr);
+  display: block;
   color: var(--ink-2); text-decoration: none; padding: 5px 6px; border-radius: 4px;
 }
 .toc a:hover { color: var(--ink); background: var(--code-bg); }
-.toc a span:first-child { color: var(--accent); }
 
 .doc { min-width: 0; }
 .doc section { padding-block: 44px 8px; border-top: 1px solid var(--rule); scroll-margin-top: 16px; }
@@ -116,7 +115,6 @@ h2 {
   margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: .1em .55em; align-items: baseline;
   text-wrap: balance;
 }
-h2 .sec { font-family: var(--font-mono); font-size: .46em; font-weight: 500; color: var(--accent); letter-spacing: 0; }
 h3 { font-family: var(--font-body); font-weight: 600; font-size: 1.13rem; margin: 30px 0 8px; text-wrap: balance; }
 .lede { font-size: 1.24rem; line-height: 1.55; max-width: 60ch; margin: 0; }
 code {
@@ -376,16 +374,16 @@ dl.idiom dd { margin: 2px 0 0; color: var(--ink-2); }
   <nav class="toc" aria-label="Contents">
     <p class="toc-title">Contents</p>
     <ol>
-      <li><a href="#s1"><span>§1</span><span>The missing bridge</span></a></li>
-      <li><a href="#s2"><span>§2</span><span>Step 0 · The LLM is a function</span></a></li>
-      <li><a href="#s3"><span>§3</span><span>Step 1 · One tool call</span></a></li>
-      <li><a href="#s4"><span>§4</span><span>Step 2 · The loop</span></a></li>
-      <li><a href="#s5"><span>§5</span><span>Step 3 · Errors are data</span></a></li>
-      <li><a href="#s6"><span>§6</span><span>Step 4 · Events and streaming</span></a></li>
-      <li><a href="#s7"><span>§7</span><span>Step 5 · Hooks</span></a></li>
-      <li><a href="#s8"><span>§8</span><span>Step 6 · The Agent class</span></a></li>
-      <li><a href="#s9"><span>§9</span><span>Step 7 · A coding agent</span></a></li>
-      <li><a href="#s10"><span>§10</span><span>The whole map</span></a></li>
+      <li><a href="#s1">The missing bridge</a></li>
+      <li><a href="#s2">Step 0 · The LLM is a function</a></li>
+      <li><a href="#s3">Step 1 · One tool call</a></li>
+      <li><a href="#s4">Step 2 · The loop</a></li>
+      <li><a href="#s5">Step 3 · Errors are data</a></li>
+      <li><a href="#s6">Step 4 · Events and streaming</a></li>
+      <li><a href="#s7">Step 5 · Hooks</a></li>
+      <li><a href="#s8">Step 6 · The Agent class</a></li>
+      <li><a href="#s9">Step 7 · A coding agent</a></li>
+      <li><a href="#s10">The whole map</a></li>
     </ol>
   </nav>
 
@@ -393,10 +391,10 @@ dl.idiom dd { margin: 2px 0 0; color: var(--ink-2); }
     <header>
       <p class="eyebrow">Tutorial · earendil-works/pi · for ML engineers who know transformers</p>
       <h1>Build Pi From Scratch</h1>
-      <p class="lede">You know how a transformer turns tokens into a next token. This page climbs from there to a working coding agent in eight steps of Python. Each step starts with a concrete failure of the previous one and adds exactly one idea, then points to the pi code that does the same job. The Python is my own teaching code, written to mirror pi's TypeScript; it is not in the repo.</p>
+      <p class="lede">pi is an open-source coding agent: a terminal program that reads, edits and runs the code in your project by calling an LLM in a loop. It is written in TypeScript. You know how a transformer turns tokens into a next token. This page climbs from there to a working coding agent in eight steps of Python (Steps 0–7). Each step starts with a concrete failure of the previous step, adds one main idea, then points to the pi code that does the same job. The Python is teaching code written for this page to mirror pi's TypeScript; it is not in the repo.</p>
 
       <div class="particulars" role="group" aria-label="Facts about the code this tutorial mirrors">
-        <div class="pp-head"><span>Principal particulars</span><span>measured 2026-10-13</span></div>
+        <div class="pp-head"><span>The pi code this page describes</span><span>measured 2026-10-13</span></div>
         <div class="cell"><dl><dt>Snapshot</dt><dd>main @ ccbc68508</dd></dl></div>
         <div class="cell"><dl><dt>Core package</dt><dd>pi-agent-core 1.0.1</dd></dl></div>
         <div class="cell"><dl><dt>The loop</dt><dd>agent-loop.ts, 940 lines</dd></dl></div>
@@ -413,10 +411,15 @@ dl.idiom dd { margin: 2px 0 0; color: var(--ink-2); }
       </ul>
     </header>
 
-    <!-- §1 -->
     <section id="s1" style="border-top:0">
-      <h2><span class="sec">§1</span>The missing bridge</h2>
+      <h2>The missing bridge</h2>
       <p>Between "a transformer predicts tokens" and "pi fixes my failing test" sit three rungs that the model vendor builds and three that a harness like pi builds. A <em>harness</em> is the ordinary program around the model: it sends requests, runs tools and keeps the conversation.</p>
+      <p>pi's repo splits that harness into three packages, and this page refers to them by name:</p>
+      <ul>
+        <li><strong>pi-ai</strong> (<code>packages/ai</code>): one interface for calling many model APIs.</li>
+        <li><strong>pi-agent-core</strong> (<code>packages/agent</code>): the agent loop you build in Steps 2–6.</li>
+        <li><strong>pi-coding-agent</strong> (<code>packages/coding-agent</code>): the terminal app you build in Step 7.</li>
+      </ul>
 
       <figure class="fig"><div class="fig-scroll">
         <svg class="dg" viewBox="0 0 1000 500" style="min-width:780px" role="img" aria-label="A ladder of six rungs. The model vendor builds the first three: a transformer that predicts the next token, a chat model with roles and a chat template, and a tool-calling model post-trained to write calls in a fixed format. Below the API boundary, pi builds the other three: an agent loop, a harness with errors, events, hooks, queues and cancel, and a coding agent with real tools, a system prompt, sessions and compaction. Each rung is linked to the tutorial step that covers it.">
@@ -458,11 +461,11 @@ dl.idiom dd { margin: 2px 0 0; color: var(--ink-2); }
           <path class="ln" d="M415,398 L415,412" marker-end="url(#m1)"/>
 
           <text class="tl" x="650" y="60">known to you already</text>
-          <text class="tl" x="650" y="136">§2 · Step 0</text>
-          <text class="tl" x="650" y="212">§3 · Step 1</text>
-          <text class="tl" x="650" y="298">§4–§5 · Steps 2–3</text>
-          <text class="tl" x="650" y="374">§6–§8 · Steps 4–6</text>
-          <text class="tl" x="650" y="450">§9 · Step 7</text>
+          <text class="tl" x="650" y="136">Step 0</text>
+          <text class="tl" x="650" y="212">Step 1</text>
+          <text class="tl" x="650" y="298">Steps 2–3</text>
+          <text class="tl" x="650" y="374">Steps 4–6</text>
+          <text class="tl" x="650" y="450">Step 7</text>
         </svg>
       </div><figcaption><b>Fig 1</b>From next-token prediction to pi. Everything below the dashed line is ordinary code, and none of it changes the model's weights.</figcaption></figure>
 
@@ -473,7 +476,7 @@ dl.idiom dd { margin: 2px 0 0; color: var(--ink-2); }
         <li><strong>The agent loop is autoregression one level up.</strong> Decoding repeats "predict a token, append it" until an end token. An agent repeats "get a reply, append it plus tool results" until a reply has no tool calls (Fig 3).</li>
         <li><strong>Everything else is engineering for real use:</strong> failures, live display, safety policy, interruptions and context limits. That is most of pi.</li>
       </ol>
-      <p>If you know reinforcement learning, this mapping may help. It is my framing; the ReAct paper (Yao et al., 2022) popularised the reason-then-act loop.</p>
+      <p>If you know reinforcement learning, this mapping may help. It is the author's analogy, not pi's vocabulary. The reason-then-act loop it describes was popularised by the ReAct paper (Yao et al., 2022, <a href="https://arxiv.org/abs/2210.03629">arXiv:2210.03629</a>).</p>
       <div class="tbl"><table class="wide">
         <thead><tr><th>RL term</th><th>Agent term</th><th>Example</th></tr></thead>
         <tbody>
@@ -487,11 +490,19 @@ dl.idiom dd { margin: 2px 0 0; color: var(--ink-2); }
       <p>One difference matters: nothing here is trained. The policy is frozen, and the "state" is the transcript the policy reads.</p>
     </section>
 
-    <!-- §2 -->
     <section id="s2">
-      <h2><span class="sec">§2</span>Step 0 · The LLM is a function</h2>
-      <p><strong>Idea.</strong> Treat the model as an async function: <code>llm(messages, tools) → assistant message</code>. A provider's chat template turns the messages into one token sequence with role markers, the model generates until its end-of-turn token, and the API hands back a parsed message.</p>
-      <p>The transcript is a list of dicts, oldest first. Each message has a <code>role</code>. Our shapes copy pi's: <code>user</code>, <code>assistant</code> and <code>toolResult</code> (<code>packages/ai/src/types.ts:548-612</code>).</p>
+      <h2>Step 0 · The LLM is a function</h2>
+      <p><strong>Idea.</strong> Treat the model as a function: <code>llm(messages, tools) → assistant message</code>. <code>messages</code> is the conversation so far. <code>tools</code> lists the functions the model may ask your code to run; it stays empty until Step 1. Behind that one call, the <em>provider</em> (the company serving the model over an HTTP API, such as Anthropic or OpenAI) renders the messages into one token sequence with the model's chat template, generates until the end-of-turn token, and parses the output back into a message. The function is <code>async</code> because each call spends most of its time waiting on the network; Step 4 explains async.</p>
+      <p>The transcript is a list of dicts, oldest first. Each dict has a <code>role</code> saying who produced it. This page uses the same three roles and the same field names as pi's TypeScript message types (<code>packages/ai/src/types.ts:542-612</code>), so the Python maps line for line onto pi's code:</p>
+      <div class="tbl"><table class="wide">
+        <thead><tr><th>Role</th><th>Who writes it</th><th>Fields used on this page</th></tr></thead>
+        <tbody>
+          <tr><td><code>user</code></td><td class="wrap">the human</td><td class="wrap"><code>content</code>: the typed text</td></tr>
+          <tr><td><code>assistant</code></td><td class="wrap">the model</td><td class="wrap"><code>content</code>: a list of blocks, either text or tool calls (Step 1); <code>stopReason</code>: why generation ended</td></tr>
+          <tr><td><code>toolResult</code></td><td class="wrap">your code, after running a tool</td><td class="wrap"><code>toolCallId</code>, <code>content</code>, <code>isError</code> (Steps 1 and 3)</td></tr>
+        </tbody>
+      </table></div>
+      <p>pi's real messages also carry timestamps, token usage and the model name; this page leaves them out.</p>
 <pre class="tree"><span class="c"># The transcript: plain dicts, oldest first.</span>
 messages = [{"role": "user", "content": "What port does config.json use?"}]
 
@@ -503,13 +514,12 @@ class FakeLLM:
 
     async def __call__(self, messages, tools):
         return self.replies.pop(0)          <span class="c"># ignores its input on purpose</span></pre>
-      <p><strong>Why a fake model first?</strong> It makes every run free and repeatable, so you can test the loop the way you would unit-test a training step with a fixed batch. pi does the same: its tests drive the loop with scripted replies (<code>packages/agent/test/agent-loop.test.ts:127-172</code>), and pi-ai ships a "faux" provider with helpers such as <code>fauxToolCall()</code> (<code>packages/ai/src/providers/faux.ts:62</code>).</p>
-      <p><strong>Why its own message format?</strong> pi talks to many providers (<code>packages/ai/src/providers/</code> has Anthropic, OpenAI, Google, Bedrock, Groq, DeepSeek and more). It keeps one neutral transcript and converts it per provider at the last moment. You will write one such converter in Step 1.</p>
+      <p><strong>Why a fake model first?</strong> It makes every run free and repeatable, so you can test the loop the way you would unit-test a training step with a fixed batch. pi does the same. Its loop tests use a stream function that returns scripted replies; one test scripts a tool call, then a final text reply (<code>packages/agent/test/agent-loop.test.ts:319-413</code>). pi-ai also ships a "faux" (fake) provider with helpers such as <code>fauxToolCall()</code> (<code>packages/ai/src/providers/faux.ts:62</code>).</p>
+      <p><strong>Why its own message format?</strong> pi talks to many providers (<code>packages/ai/src/providers/</code> has Anthropic, OpenAI, Google, Bedrock, Groq, DeepSeek and more), and each one expects a different JSON shape. pi keeps one neutral transcript and converts it to the provider's shape just before each HTTP request. You will write one such converter in Step 1's optional section.</p>
     </section>
 
-    <!-- §3 -->
     <section id="s3">
-      <h2><span class="sec">§3</span>Step 1 · One tool call</h2>
+      <h2>Step 1 · One tool call</h2>
       <p><strong>Problem.</strong> Ask "What port does config.json use?" and a bare model can only guess, because it cannot see your disk.</p>
       <p><strong>Idea.</strong> Describe a function to the model. When it wants that function, it writes a structured call instead of prose. Fig 2 shows what happens at the token level.</p>
 
@@ -553,7 +563,7 @@ class FakeLLM:
         </svg>
       </div><figcaption><b>Fig 2</b>Illustrative tags in the style of open-weight chat templates; each model family uses its own. Hosted APIs hide the middle steps and return the parsed block. You can print the real rendering of an open model with Hugging Face's <code>tokenizer.apply_chat_template(messages, tools=..., tokenize=False)</code>.</figcaption></figure>
 
-      <p>A tool has four parts: a name, a description, a parameter schema, and a function. The first three are sent to the model as text. <strong>The description is a prompt.</strong> The model picks tools by reading it, so wording matters as much as code. Here a pydantic model is the schema. pi uses TypeBox, the TypeScript counterpart, as in the bash tool's <code>command</code> and <code>timeout</code> parameters (<code>packages/coding-agent/src/core/tools/bash.ts:41-42</code>).</p>
+      <p>A tool has four parts: a name, a description, a parameter schema, and a function. The first three are sent to the model as text. <strong>The description is a prompt.</strong> The model picks tools by reading it, so wording matters as much as code. Here a pydantic model is the schema. pi uses TypeBox, a TypeScript library that, like pydantic, defines a schema in code and emits JSON Schema. See the bash tool's <code>command</code> and <code>timeout</code> parameters (<code>packages/coding-agent/src/core/tools/bash.ts:41-42</code>).</p>
 <pre class="tree">from pydantic import BaseModel, Field
 
 class ReadFile:
@@ -568,12 +578,12 @@ class ReadFile:
         return [{"type": "text", "text": text}]
 
 tools = {"read_file": ReadFile()}</pre>
-      <p>One round trip takes two model calls: one to get the call, one to read the result. With a fake model scripted for both replies:</p>
+      <p>One round trip takes two model calls: one to get the call, one to read the result. Below, a fake model is scripted for both replies. The bare <code>await</code> lines run as-is in a Jupyter notebook; in a <code>.py</code> file, put them inside <code>async def main():</code> and call <code>asyncio.run(main())</code>.</p>
 <pre class="tree">llm = FakeLLM([
-    {"role": "assistant", "stop_reason": "toolUse", "content": [
+    {"role": "assistant", "stopReason": "toolUse", "content": [
         {"type": "toolCall", "id": "call_1", "name": "read_file",
          "arguments": {"path": "config.json"}}]},
-    {"role": "assistant", "stop_reason": "stop",
+    {"role": "assistant", "stopReason": "stop",
      "content": [{"type": "text", "text": "It uses port 8080."}]},
 ])
 
@@ -589,7 +599,7 @@ reply = await llm(messages, tools)                    <span class="c"># 3. the m
       <p>The <code>toolCallId</code> pairs each result with its call, like a join key. The model needs it when one reply asks for several tools.</p>
 
       <h3>Optional: swap in the real Claude</h3>
-      <p>The adapter below converts our transcript to Anthropic's format and back. It is the Python version of what pi-ai does in <code>packages/ai/src/api/anthropic-messages.ts</code>: <code>tool_use</code> becomes <code>toolCall</code> (<code>:723-733</code>), results become <code>tool_result</code> blocks (<code>:1294-1300</code>), consecutive results share one user message (<code>:1462-1467</code>), and stop reasons are renamed (<code>:1617-1625</code>). The two <code>fallbacks</code> lines ask the API to retry on another model if this one declines; delete them if you prefer.</p>
+      <p>The adapter below converts our transcript to Anthropic's format and back. It is the Python version of what pi-ai does in <code>packages/ai/src/api/anthropic-messages.ts</code>: <code>tool_use</code> becomes <code>toolCall</code> (<code>:723-733</code>), results become <code>tool_result</code> blocks (<code>:1294-1300</code>), consecutive results share one user message (<code>:1462-1467</code>), and stop reasons are renamed (<code>:1617-1625</code>). The adapter keeps each reply's original blocks under <code>"raw"</code> because the API expects earlier assistant turns to be sent back unchanged. So use one model per transcript: replies from <code>FakeLLM</code> have no <code>"raw"</code> field.</p>
 <pre class="tree">import anthropic
 
 client = anthropic.AsyncAnthropic()           <span class="c"># reads ANTHROPIC_API_KEY</span>
@@ -615,9 +625,8 @@ def to_api(messages):
 
 async def claude_llm(messages, tools):
     """Same signature as FakeLLM, so the loop cannot tell them apart."""
-    resp = await client.beta.messages.create(
+    resp = await client.messages.create(
         model="claude-opus-5-5", max_tokens=16000,
-        betas=["server-side-fallback-2026-07-01"], fallbacks="default",
         tools=[{"name": t.name, "description": t.description,
                 "input_schema": t.Params.model_json_schema()} for t in tools.values()],
         messages=to_api(messages))
@@ -625,13 +634,12 @@ async def claude_llm(messages, tools):
                {"type": "toolCall", "id": b.id, "name": b.name, "arguments": b.input}
                for b in resp.content if b.type in ("text", "tool_use")]
     return {"role": "assistant", "content": content, "raw": resp.content,
-            "stop_reason": STOP.get(resp.stop_reason, "stop")}</pre>
-      <div class="note"><span class="lbl">Where the agent's "skill" lives</span><p>Notice how little code that is. All the competence (choosing <code>read_file</code>, picking the path, reading the answer) comes from the model. The harness supplies hands and memory, not judgment.</p></div>
+            "stopReason": STOP.get(resp.stop_reason, "stop")}</pre>
+      <div class="note"><span class="lbl">Where the agent's "skill" lives</span><p>All the competence (choosing <code>read_file</code>, picking the path, reading the answer) comes from the model. The harness only runs the calls the model writes and stores the transcript.</p></div>
     </section>
 
-    <!-- §4 -->
     <section id="s4">
-      <h2><span class="sec">§4</span>Step 2 · The loop</h2>
+      <h2>Step 2 · The loop</h2>
       <p><strong>Problem.</strong> Step 1 hard-codes exactly one tool call. Real tasks need an unknown number. "Fix the failing test" means: run the tests, read the file, edit it, run the tests again, then report.</p>
       <p><strong>Idea.</strong> Keep calling the model until a reply contains no tool calls. That <code>while</code> loop is what turns a tool-calling model into an agent.</p>
 
@@ -699,7 +707,7 @@ async def claude_llm(messages, tools):
           <tr><td class="num">5</td><td class="wrap">"Fixed an off-by-one in parser.py."</td><td class="wrap">nothing: no calls, so stop</td></tr>
         </tbody>
       </table></div>
-      <p><strong>A cost you should see coming.</strong> Turn 5 re-sends everything from turns 1–4, because the model is stateless. Total input therefore grows roughly with the square of the turn count. Providers soften this with prompt caching, which reuses the attention keys and values (the KV cache) of an unchanged prefix. That is why harnesses only ever append to the transcript: an edit early on breaks the cached prefix. pi's coding agent even keeps that cache warm between requests (<code>packages/coding-agent/src/core/sdk.ts:396-406</code>).</p>
+      <p><strong>A cost you should see coming.</strong> Turn 5 re-sends everything from turns 1–4, because the model is stateless. Summed over a run, input tokens therefore grow roughly with the square of the turn count. Providers soften this with prompt caching: they store the attention keys and values (the KV cache) of a prompt prefix they have seen, for a limited time, and skip recomputing it. That is why harnesses avoid editing earlier messages: an edit invalidates the cache from that point on. (Compaction, in Step 7, is the deliberate exception.) pi's coding agent goes further. When a cache entry is about to expire, it may send a refresh request to keep it alive, but only if it expects to save at least $0.05 (<code>packages/coding-agent/src/core/cache-warmer.ts:20</code>, started from <code>sdk.ts:403-405</code>).</p>
       <p>pi's real loop is <code>runLoop()</code> (<code>packages/agent/src/agent-loop.ts:163-321</code>). Condensed, it is the same shape plus a queue of messages the user typed mid-run (Step 6):</p>
       <div class="pair">
         <figure><figcaption>TypeScript · agent-loop.ts:183-266, condensed</figcaption><pre>while (hasMoreToolCalls || pendingMessages.length &gt; 0) {
@@ -732,13 +740,12 @@ async def claude_llm(messages, tools):
         <dt>.filter((c) =&gt; c.type === "toolCall")</dt><dd>A list comprehension with a condition. <code>(c) =&gt; …</code> is a lambda.</dd>
         <dt>===</dt><dd>Equality without type coercion. In Python, <code>==</code> already behaves this way.</dd>
         <dt>pendingMessages.length &gt; 0</dt><dd>"The list is non-empty", which Python writes as the bare list.</dd>
-        <dt>batch.terminate</dt><dd>True only when every tool result asks to end the run (<code>agent-loop.ts:689-691</code>).</dd>
+        <dt>batch.terminate</dt><dd>A tool's result may set <code>terminate: true</code>, meaning "end the run after this batch". The batch terminates only when every result in it says so (<code>agent-loop.ts:689-691</code>).</dd>
       </dl>
     </section>
 
-    <!-- §5 -->
     <section id="s5">
-      <h2><span class="sec">§5</span>Step 3 · Errors are data</h2>
+      <h2>Step 3 · Errors are data</h2>
       <p><strong>Problem.</strong> Step 2 crashes on the model's first mistake, and models make mistakes:</p>
       <div class="tbl"><table class="wide">
         <thead><tr><th>Failure</th><th>Example</th><th>Step 2 behavior</th></tr></thead>
@@ -753,7 +760,7 @@ async def claude_llm(messages, tools):
 <pre class="tree">async def run_tool(call, tools, truncated):
     """Run one call. Every failure becomes a result the model can read."""
     try:
-        if truncated:                     <span class="c"># stop_reason "length": JSON may be cut off</span>
+        if truncated:                     <span class="c"># stopReason "length": JSON may be cut off</span>
             raise ValueError("Your reply was cut off. Re-issue the call.")
         tool = tools.get(call["name"])
         if tool is None:
@@ -762,17 +769,16 @@ async def claude_llm(messages, tools):
         return await tool.execute(call["id"], args), False
     except Exception as e:
         return [{"type": "text", "text": str(e)}], True</pre>
-      <p>Two lines change in the loop. Provider failures (<code>stop_reason</code> of <code>error</code> or <code>aborted</code>) are the one hard exit. Everything else becomes data:</p>
-<pre class="tree">        if reply["stop_reason"] in ("error", "aborted"):
+      <p>Two lines change in the loop. Provider failures (<code>stopReason</code> of <code>error</code> or <code>aborted</code>) are the one hard exit. Everything else becomes data:</p>
+<pre class="tree">        if reply["stopReason"] in ("error", "aborted"):
             return reply                                  <span class="c"># provider failed: stop</span>
         ...
-            content, is_error = await run_tool(call, tools, reply["stop_reason"] == "length")</pre>
-      <p>pi splits this into gates: <code>prepareToolCall()</code> finds the tool and validates arguments (<code>agent-loop.ts:707-776</code>, using <code>validateToolArguments</code> from <code>packages/ai/src/utils/validation.ts:317</code>), and a truncated reply fails every call (<code>agent-loop.ts:264-270</code>). The comment there says such calls may carry "truncated arguments".</p>
+            content, is_error = await run_tool(call, tools, reply["stopReason"] == "length")</pre>
+      <p>pi does these checks in two places: <code>prepareToolCall()</code> finds the tool and validates arguments (<code>agent-loop.ts:707-776</code>, using <code>validateToolArguments</code> from <code>packages/ai/src/utils/validation.ts:317</code>), and a truncated reply fails every call (<code>agent-loop.ts:264-270</code>). The comment there says such calls may carry "truncated arguments".</p>
     </section>
 
-    <!-- §6 -->
     <section id="s6">
-      <h2><span class="sec">§6</span>Step 4 · Events and streaming</h2>
+      <h2>Step 4 · Events and streaming</h2>
       <p><strong>Problem 1.</strong> A long reply can take many seconds. With Step 3, the screen stays blank until it is complete.</p>
       <p><strong>Problem 2.</strong> Several parts of a product need to know what happens: the terminal display, a session file on disk, a cost meter. Putting <code>print()</code> and <code>file.write()</code> inside the loop ties the loop to every one of them.</p>
       <p><strong>Idea.</strong> The loop announces what happens as <em>events</em>, and any number of <em>subscribers</em> react. This is the observer pattern, like callbacks in a training framework. Streaming then becomes one more kind of event.</p>
@@ -784,7 +790,10 @@ async def emit(event):
         await fn(event)
 
 async def stream_reply(messages, tools, llm_stream):
-    """Show the reply while it is being generated."""
+    """Show the reply while it is being generated.
+
+    llm_stream is a streaming version of llm: it yields events
+    ("text_delta" chunks, then "done" or "error") as tokens arrive."""
     await emit({"type": "message_start"})
     async for event in llm_stream(messages, tools):   <span class="c"># waits for each chunk</span>
         if event["type"] == "text_delta":
@@ -829,16 +838,15 @@ async def stream_reply(messages, tools, llm_stream):
       </div>
       <dl class="idiom">
         <dt>for await (const event of response)</dt><dd><code>async for event in response:</code>.</dd>
-        <dt>switch / case / break</dt><dd><code>match</code>/<code>case</code>. Without <code>break</code>, TypeScript would fall through into the next case.</dd>
+        <dt>switch / case / break</dt><dd><code>match</code>/<code>case</code> (Python 3.10+). Without <code>break</code>, TypeScript would fall through into the next case.</dd>
         <dt>{ ...event.partial }</dt><dd>A shallow copy, <code>{**d}</code>. My reading: subscribers get a snapshot that later deltas will not change.</dd>
         <dt>result()</dt><dd>An awaitable that resolves when the stream finishes, like an <code>asyncio.Future</code> (<code>packages/ai/src/utils/event-stream.ts:86-88</code>).</dd>
       </dl>
       <p>Note that the partial reply sits in the transcript while it streams, then the final message replaces it. And because <code>emit</code> awaits each subscriber, a slow subscriber slows the agent; pi accepts that cost so every subscriber sees events in order (<code>packages/agent/src/agent.ts:609-611</code>).</p>
     </section>
 
-    <!-- §7 -->
     <section id="s7">
-      <h2><span class="sec">§7</span>Step 5 · Hooks</h2>
+      <h2>Step 5 · Hooks</h2>
       <p><strong>Problem.</strong> Different products need different policies, and each wants a different edit to the loop. Ask before running <code>rm -rf</code>. Trim history when the context window fills. Stop after 50 turns. Editing <code>run_agent</code> for each one means a fork per product.</p>
       <p><strong>Idea.</strong> Leave a named slot (a <em>hook</em>) at each decision point, and let the product plug in functions. It is how Keras callbacks or Lightning hooks let you change training without editing <code>fit()</code>.</p>
 <pre class="tree">config = {
@@ -848,8 +856,8 @@ async def stream_reply(messages, tools, llm_stream):
 }
 
 <span class="c"># Inside the loop:</span>
-view = await config["transform_context"](messages)   <span class="c"># the model sees this view;</span>
-reply = await llm(view, tools)                       <span class="c"># the transcript keeps everything</span>
+view = await config["transform_context"](messages)
+reply = await llm(view, tools)
 ...
 blocked = await config["before_tool_call"](call, args)
 if blocked:
@@ -857,30 +865,29 @@ if blocked:
 ...
 if await config["finish_turn"](turn) == {"action": "end"}:
     return reply</pre>
-      <p>pi has seven such hooks on <code>AgentLoopConfig</code> (<code>packages/agent/src/types.ts:193-342</code>). The coding agent really uses them:</p>
+      <p>pi has seven such hooks on <code>AgentLoopConfig</code> (<code>packages/agent/src/types.ts:193-342</code>). pi's coding agent fills in all seven. Several forward to <em>extensions</em>: user-written TypeScript plug-ins that pi loads at startup (<code>packages/coding-agent/docs/extensions.md</code>).</p>
       <div class="tbl"><table class="wide">
         <thead><tr><th>Hook</th><th>When it runs</th><th>pi's coding agent plugs in</th></tr></thead>
         <tbody>
           <tr><td><code>transformContext</code></td><td class="wrap">before each model call</td><td class="wrap">extensions may rewrite the context (<code>coding-agent/src/core/sdk.ts:412-416</code>)</td></tr>
-          <tr><td><code>convertToLlm</code></td><td class="wrap">before each model call</td><td class="wrap">drops app-only messages, attaches images (<code>sdk.ts:395</code>)</td></tr>
+          <tr><td><code>convertToLlm</code></td><td class="wrap">before each model call</td><td class="wrap">turns app-only messages (shell output the user ran, summaries, extension messages) into <code>user</code> messages; swaps images for a text placeholder when image blocking is on (<code>sdk.ts:273-307</code>, <code>messages.ts:148</code>)</td></tr>
           <tr><td><code>beforeToolCall</code></td><td class="wrap">after argument validation</td><td class="wrap">extension <code>tool_call</code> handlers, which can block (<code>agent-session.ts:625-654</code>)</td></tr>
           <tr><td><code>afterToolCall</code></td><td class="wrap">after a tool runs</td><td class="wrap">extension <code>tool_result</code> handlers (<code>agent-session.ts:626</code>)</td></tr>
           <tr><td><code>finishTurn</code></td><td class="wrap">after a turn's tools</td><td class="wrap">extensions may continue or end (<code>agent-session.ts:859-868</code>)</td></tr>
-          <tr><td><code>prepareRequest</code>, <code>prepareNextTurn</code></td><td class="wrap">before a request; between turns</td><td class="wrap">swap the model or thinking level mid-run</td></tr>
+          <tr><td><code>prepareRequest</code>, <code>prepareNextTurn</code></td><td class="wrap">before a request; between turns</td><td class="wrap"><code>prepareRequest</code> rebuilds the context from the session and routes the request to a model (<code>agent-session.ts:759-816</code>); <code>prepareNextTurn</code> compacts if needed and refreshes the system prompt and tool list (<code>agent-session.ts:870-904</code>)</td></tr>
         </tbody>
       </table></div>
-      <p>Note the split in <code>transform_context</code>: the model sees a trimmed <em>view</em>, while the transcript stays complete. Like a dataloader's transform, it changes what the model sees without touching the stored data.</p>
+      <p>Note the split in <code>transform_context</code>: the model sees a trimmed <em>view</em>, while <code>messages</code> stays complete. Like a dataloader's transform, it changes what the model sees without touching the stored data.</p>
     </section>
 
-    <!-- §8 -->
     <section id="s8">
-      <h2><span class="sec">§8</span>Step 6 · The Agent class</h2>
-      <p><strong>Problem.</strong> A real user does four things a function call cannot handle:</p>
+      <h2>Step 6 · The Agent class</h2>
+      <p><strong>Problem.</strong> <code>run_agent</code> is a single function call that owns the run until it returns. Four real situations break it:</p>
       <ol>
-        <li>Types "actually, use port 9090" while the agent is working.</li>
-        <li>Presses Esc to stop it.</li>
-        <li>Sends the next prompt, which must continue the same conversation.</li>
-        <li>Gets a reply asking to read five files at once, and waits through five sequential reads.</li>
+        <li>The user types "actually, use port 9090" while the agent is working. There is no way to get that message into a running call.</li>
+        <li>The user presses Esc. There is no way to stop the call early.</li>
+        <li>The user sends the next prompt. It must continue the same conversation, so the transcript has to outlive one call.</li>
+        <li>One reply asks to read five files. The <code>for</code> loop reads them one after another, though they do not depend on each other.</li>
       </ol>
       <p><strong>Idea.</strong> Wrap the loop in a class that owns the transcript across runs, two queues, and a cancel flag. Run independent tool calls concurrently.</p>
 <pre class="tree">class Agent:
@@ -922,7 +929,7 @@ if await config["finish_turn"](turn) == {"action": "end"}:
         if not calls and agent.follow_ups:                           <span class="c"># would stop, but</span>
             agent.messages += agent.follow_ups; agent.follow_ups.clear()  <span class="c"># work is queued</span>
             continue</pre>
-      <p>The cancel flag is like a "stop training" flag that a training loop checks every step. pi uses an <code>AbortController</code>, the browser's standard version of the same idea (<code>packages/agent/src/agent.ts:512</code>), and passes its signal down to the provider and to each tool.</p>
+      <p>The cancel flag is like a "stop training" flag that a training loop checks every step. pi uses an <code>AbortController</code>, JavaScript's built-in cancellation object (<code>packages/agent/src/agent.ts:512</code>), and passes its signal down to the provider and to each tool.</p>
       <div class="tbl"><table class="wide">
         <thead><tr><th>Behavior</th><th>Where in pi</th></tr></thead>
         <tbody>
@@ -934,13 +941,12 @@ if await config["finish_turn"](turn) == {"action": "end"}:
           <tr><td class="wrap">outer loop for follow-ups, inner loop for tools and steering</td><td class="wrap"><code>agent-loop.ts:179-318</code></td></tr>
         </tbody>
       </table></div>
-      <p>With Step 6 done, you have rebuilt <code>packages/agent</code>: about 2,500 lines of TypeScript, most of it types, comments and edge cases around these ideas.</p>
+      <p>With Step 6 done, you have rebuilt the core ideas of <code>packages/agent</code>. Its <code>src/</code> folder holds 3,126 lines of TypeScript, including a 406-line <code>proxy.ts</code> this page does not cover.</p>
     </section>
 
-    <!-- §9 -->
     <section id="s9">
-      <h2><span class="sec">§9</span>Step 7 · A coding agent</h2>
-      <p><strong>Problem.</strong> Steps 0–6 give a general agent with one toy tool. To do "what pi does today", it needs real hands, instructions, memory that survives a restart, and a plan for when the transcript outgrows the context window.</p>
+      <h2>Step 7 · A coding agent</h2>
+      <p><strong>Problem.</strong> Steps 0–6 give a general agent with one toy tool. To work on a real codebase it needs four more things: tools that edit files and run commands, standing instructions, a transcript that survives a restart, and a plan for when the transcript outgrows the context window.</p>
       <p><strong>Idea.</strong> None of this changes the loop. The coding agent is the Agent class plus tools, a system prompt, subscribers and hooks (Fig 4).</p>
 
       <figure class="fig"><div class="fig-scroll">
@@ -963,8 +969,8 @@ if await config["finish_turn"](turn) == {"action": "end"}:
           <text class="tt" x="46" y="278">Compaction</text>
           <text class="ts" x="46" y="298">summarize when nearly full</text>
           <rect class="bx-h" x="30" y="322" width="270" height="56" rx="6"/>
-          <text class="tt" x="46" y="346">TUI + extensions</text>
-          <text class="ts" x="46" y="366">your screen; plug-ins</text>
+          <text class="tt" x="46" y="346">Terminal UI + extensions</text>
+          <text class="ts" x="46" y="366">the display; user plug-ins</text>
 
           <rect class="zone-a" x="330" y="50" width="310" height="328" rx="10"/>
           <text class="tc" x="626" y="72" text-anchor="end">PI-AGENT-CORE</text>
@@ -998,23 +1004,22 @@ if await config["finish_turn"](turn) == {"action": "end"}:
         <tbody>
           <tr><td>Tools</td><td class="wrap"><code>read</code>, <code>bash</code>, <code>edit</code>, <code>write</code> are on by default; <code>grep</code>, <code>find</code>, <code>ls</code> also exist</td><td class="wrap"><code>coding-agent/src/core/settings-manager.ts:215</code>, <code>core/tools/</code></td></tr>
           <tr><td>System prompt</td><td class="wrap">opens with "You are an expert coding assistant operating inside pi", then lists tools, guidelines, project files and the working directory</td><td class="wrap"><code>core/system-prompt.ts:147</code>, <code>:9-32</code></td></tr>
-          <tr><td>Project instructions</td><td class="wrap">loads <code>AGENTS.md</code> or <code>CLAUDE.md</code> into the prompt</td><td class="wrap"><code>core/resource-loader.ts:185</code></td></tr>
-          <tr><td>Session file</td><td class="wrap">one JSON line per entry, appended to <code>&lt;timestamp&gt;_&lt;id&gt;.jsonl</code>; resuming replays it</td><td class="wrap"><code>core/session-manager.ts:1080</code>, <code>:1187</code></td></tr>
-          <tr><td>Compaction</td><td class="wrap">when context tokens exceed the window minus a 16,384-token reserve, older history is summarized</td><td class="wrap"><code>core/compaction/compaction.ts:128</code>, <code>:267-269</code></td></tr>
+          <tr><td>Project instructions</td><td class="wrap"><code>AGENTS.md</code> is a common convention: a Markdown file of instructions for coding agents, kept in the repo. pi checks the working directory and every parent directory; in each it loads the first of <code>AGENTS.override.md</code>, <code>AGENTS.md</code> or <code>CLAUDE.md</code> it finds, and adds them to the system prompt</td><td class="wrap"><code>core/resource-loader.ts:185</code>, <code>:232-270</code></td></tr>
+          <tr><td>Session file</td><td class="wrap">a JSONL file (one JSON object per line), <code>&lt;timestamp&gt;_&lt;id&gt;.jsonl</code>. It is created once the session has a user or assistant message; after that, each new entry is appended as one line. Resuming rebuilds the transcript from it</td><td class="wrap"><code>core/session-manager.ts:1080</code>, <code>:1166-1187</code></td></tr>
+          <tr><td>Compaction</td><td class="wrap">when the context exceeds the window minus a 16,384-token reserve, older history is replaced by a model-written summary; roughly the most recent 20,000 tokens stay verbatim</td><td class="wrap"><code>core/compaction/compaction.ts:126-130</code>, <code>:267-269</code></td></tr>
           <tr><td>Extensions</td><td class="wrap">user plug-ins reach the loop through the hooks from Step 5</td><td class="wrap"><code>core/agent-session.ts:625-654</code></td></tr>
         </tbody>
       </table></div>
-      <p>Two of these match patterns you know from data systems. The session file is an append-only event log, so a crash loses at most the last line, and resuming is a replay, like restoring from a checkpoint. Compaction is lossy summarization of old history, the agent's version of a bounded buffer. Why the agent needs it: the transcript only ever grows (§4), but the context window is fixed.</p>
+      <p>Two of these match patterns you know from data systems. The session file is an append-only event log, so a crash loses at most the entry being written, and resuming is a replay, like restoring from a checkpoint. Compaction is lossy summarization of old history, the agent's version of a bounded buffer. The agent needs it because the transcript keeps growing (Step 2) while the context window is fixed.</p>
       <div class="note"><span class="lbl">So where does quality come from?</span><p>My summary of the code: the loop is roughly the same in every agent. The differences are in tool design (clear descriptions, readable errors, truncated output), in what the prompt and context contain, and in safety hooks. That is where most of pi's tool code goes: <code>bash.ts</code> alone is 442 lines.</p></div>
     </section>
 
-    <!-- §10 -->
     <section id="s10">
-      <h2><span class="sec">§10</span>The whole map</h2>
+      <h2>The whole map</h2>
       <div class="tbl"><table class="wide">
         <thead><tr><th>Step</th><th>Problem it fixes</th><th>Python idea</th><th>pi code</th></tr></thead>
         <tbody>
-          <tr><td class="num">0</td><td class="wrap">talk to any model; test for free</td><td class="wrap"><code>llm(messages, tools)</code>, <code>FakeLLM</code></td><td class="wrap"><code>streamFn</code>, <code>ai/src/providers/faux.ts</code></td></tr>
+          <tr><td class="num">0</td><td class="wrap">talk to any model; test for free</td><td class="wrap"><code>llm(messages, tools)</code>, <code>FakeLLM</code></td><td class="wrap"><code>streamFn</code> (the function the loop calls to reach a model), <code>ai/src/providers/faux.ts</code></td></tr>
           <tr><td class="num">1</td><td class="wrap">the model cannot see your disk</td><td class="wrap">a tool: name, description, schema, function</td><td class="wrap"><code>AgentTool</code>, <code>agent/src/types.ts:463-497</code></td></tr>
           <tr><td class="num">2</td><td class="wrap">tasks take many steps</td><td class="wrap"><code>while</code> until no tool calls</td><td class="wrap"><code>runLoop()</code>, <code>agent-loop.ts:163-321</code></td></tr>
           <tr><td class="num">3</td><td class="wrap">one mistake kills the run</td><td class="wrap">errors become <code>isError</code> results</td><td class="wrap"><code>agent-loop.ts:707-903</code></td></tr>
@@ -1026,7 +1031,7 @@ if await config["finish_turn"](turn) == {"action": "end"}:
       </table></div>
       <h3>Where to read next</h3>
       <ol class="path">
-        <li><code>packages/agent/test/agent-loop.test.ts:127-172</code>: Steps 0–2 with a scripted model, in pi's own words.</li>
+        <li><code>packages/agent/test/agent-loop.test.ts:319-413</code>: one tool call and a final reply from a scripted model (Steps 0–2 in pi's own code).</li>
         <li><code>packages/agent/src/agent-loop.ts</code>: <code>runLoop()</code> at 163-321, then the tool gates.</li>
         <li><code>packages/agent/src/agent.ts</code>: Step 6.</li>
         <li><code>packages/ai/src/api/anthropic-messages.ts</code>: a real version of the adapter from Step 1.</li>
@@ -1036,7 +1041,7 @@ if await config["finish_turn"](turn) == {"action": "end"}:
       <p>Companion pages: <a href="../pi-agent-core-short/pi-agent-core-short-guide.html">the short guide</a> and <a href="../pi-agent-core-design-guide.html">the long guide</a>.</p>
 
       <footer class="sources">
-        <p><span class="lbl">Sources</span><br>packages/agent/src/{agent-loop,agent,types}.ts, packages/agent/test/agent-loop.test.ts, packages/ai/src/types.ts, packages/ai/src/api/anthropic-messages.ts, packages/ai/src/providers/faux.ts, packages/ai/src/utils/{event-stream,validation}.ts, packages/coding-agent/src/core/{sdk,agent-session,system-prompt,settings-manager,session-manager,resource-loader}.ts, packages/coding-agent/src/core/compaction/compaction.ts, packages/coding-agent/src/core/tools/*.ts, all at <code>ccbc68508</code>. The Anthropic SDK calls follow the claude-api skill's Python tool-use reference. All Python, the RL mapping and the analogies are the author's own and are not in the repo. The Python was not executed.</p>
+        <p><span class="lbl">Sources</span><br>packages/agent/src/{agent-loop,agent,types}.ts, packages/agent/test/agent-loop.test.ts, packages/ai/src/types.ts, packages/ai/src/api/anthropic-messages.ts, packages/ai/src/providers/faux.ts, packages/ai/src/utils/{event-stream,validation}.ts, packages/coding-agent/src/core/{sdk,agent-session,messages,cache-warmer,system-prompt,settings-manager,session-manager,resource-loader}.ts, packages/coding-agent/src/core/compaction/compaction.ts, packages/coding-agent/src/core/tools/*.ts, all at <code>ccbc68508</code>. All Python, the RL mapping and the analogies are the author's own and are not in the repo. The Step 1–3 snippets and the Step 6 <code>asyncio.gather</code> ordering were run against <code>FakeLLM</code> (Python 3.9, pydantic 2.7). The Claude adapter and the Step 4–5 snippets were not run.</p>
       </footer>
     </section>
   </main>
